@@ -6,3 +6,20 @@ rust-version.workspace = true
 
 [lints]
 workspace = true
+
+[features]
+# The default is self-contained so development and CI do not need sqlite-devel.
+# Use --no-default-features to link the system SQLite (requires sqlite-devel).
+default = ["bundled-sqlite"]
+bundled-sqlite = ["rusqlite/bundled"]
+
+[dependencies]
+dropletspv-domain.workspace = true
+rusqlite.workspace = true
+rust_decimal.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+time.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -9,6 +9,7 @@ workspace = true
 
 [dependencies]
 rust_decimal.workspace = true
+secrecy.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 time.workspace = true
