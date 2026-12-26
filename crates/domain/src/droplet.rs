@@ -51,6 +51,13 @@ pub struct DropletSummary {
     pub last_snapshot_at: Option<OffsetDateTime>,
 }
 
+/// Last cached list of Droplets and the instant at which it was fetched.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CachedDropletList {
+    pub droplets: Vec<DropletSummary>,
+    pub fetched_at: OffsetDateTime,
+}
+
 impl DropletSummary {
     /// Validates the scalar fields that must be present for a usable summary.
     pub fn validate(&self) -> Result<(), DomainError> {

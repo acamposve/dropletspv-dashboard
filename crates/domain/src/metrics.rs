@@ -57,13 +57,13 @@ impl DropletMetricsSnapshot {
             ("memory_percent", self.memory_percent),
             ("disk_percent", self.disk_percent),
         ] {
-            if let Some(value) = value {
-                if !value.is_finite() || !(0.0..=100.0).contains(&value) {
-                    return Err(DomainError::InvalidMetricValue {
-                        field,
-                        reason: "percentage must be finite and within 0..=100",
-                    });
-                }
+            if let Some(value) = value
+                && (!value.is_finite() || !(0.0..=100.0).contains(&value))
+            {
+                return Err(DomainError::InvalidMetricValue {
+                    field,
+                    reason: "percentage must be finite and within 0..=100",
+                });
             }
         }
 
