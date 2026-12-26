@@ -1,0 +1,136 @@
+{
+  "data": {
+    "result": [
+      {
+        "metric": {
+          "host_id": "7",
+          "mode": "idle"
+        },
+        "values": [
+          [
+            100,
+            "0"
+          ],
+          [
+            200,
+            "10"
+          ]
+        ]
+      },
+      {
+        "metric": {
+          "host_id": "7",
+          "mode": "iowait"
+        },
+        "values": [
+          [
+            100,
+            "0"
+          ],
+          [
+            200,
+            "0"
+          ]
+        ]
+      },
+      {
+        "metric": {
+          "host_id": "7",
+          "mode": "irq"
+        },
+        "values": [
+          [
+            100,
+            "0"
+          ],
+          [
+            200,
+            "0"
+          ]
+        ]
+      },
+      {
+        "metric": {
+          "host_id": "7",
+          "mode": "nice"
+        },
+        "values": [
+          [
+            100,
+            "0"
+          ],
+          [
+            200,
+            "0"
+          ]
+        ]
+      },
+      {
+        "metric": {
+          "host_id": "7",
+          "mode": "softirq"
+        },
+        "values": [
+          [
+            100,
+            "0"
+          ],
+          [
+            200,
+            "0"
+          ]
+        ]
+      },
+      {
+        "metric": {
+          "host_id": "7",
+          "mode": "steal"
+        },
+        "values": [
+          [
+            100,
+            "0"
+          ],
+          [
+            200,
+            "0"
+          ]
+        ]
+      },
+      {
+        "metric": {
+          "host_id": "7",
+          "mode": "system"
+        },
+        "values": [
+          [
+            100,
+            "0"
+          ],
+          [
+            200,
+            "0"
+          ]
+        ]
+      },
+      {
+        "metric": {
+          "host_id": "7",
+          "mode": "user"
+        },
+        "values": [
+          [
+            100,
+            "0"
+          ],
+          [
+            200,
+            "10"
+          ]
+        ]
+      }
+    ],
+    "resultType": "matrix"
+  },
+  "status": "success"
+}

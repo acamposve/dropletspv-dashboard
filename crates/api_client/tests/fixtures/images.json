@@ -1,0 +1,25 @@
+{
+  "images": [
+    {
+      "id": 100,
+      "name": "Ubuntu 24.04 x64",
+      "slug": "ubuntu-24-04-x64",
+      "distribution": "Ubuntu",
+      "regions": [
+        "nyc3"
+      ],
+      "status": "available"
+    },
+    {
+      "id": 101,
+      "name": "Debian 12 x64",
+      "slug": "debian-12-x64",
+      "distribution": "Debian",
+      "regions": [
+        "sfo3"
+      ],
+      "status": "available"
+    }
+  ],
+  "links": {}
+}

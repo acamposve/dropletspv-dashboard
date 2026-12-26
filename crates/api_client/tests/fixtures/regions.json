@@ -1,0 +1,22 @@
+{
+  "regions": [
+    {
+      "slug": "nyc3",
+      "name": "New York 3",
+      "available": true,
+      "sizes": [
+        "s-1vcpu-1gb",
+        "s-2vcpu-2gb"
+      ]
+    },
+    {
+      "slug": "sfo3",
+      "name": "San Francisco 3",
+      "available": true,
+      "sizes": [
+        "s-1vcpu-1gb"
+      ]
+    }
+  ],
+  "links": {}
+}

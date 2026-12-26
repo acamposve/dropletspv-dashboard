@@ -1,0 +1,11 @@
+{
+  "action": {
+    "id": 9001,
+    "status": "completed",
+    "resource_id": 1,
+    "resource_type": "droplet",
+    "started_at": "2026-01-01T00:00:00Z",
+    "completed_at": "2026-01-01T00:01:00Z",
+    "type": "create"
+  }
+}

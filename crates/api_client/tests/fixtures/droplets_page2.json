@@ -1,0 +1,41 @@
+{
+  "droplets": [
+    {
+      "id": 3,
+      "name": "worker-01",
+      "status": "off",
+      "memory": 1024,
+      "vcpus": 1,
+      "disk": 25,
+      "size_slug": "s-1vcpu-1gb",
+      "size": {
+        "slug": "s-1vcpu-1gb",
+        "vcpus": 1,
+        "memory": 1024,
+        "disk": 25,
+        "price_monthly": 6.0,
+        "regions": [
+          "nyc3",
+          "sfo3"
+        ],
+        "available": true
+      },
+      "region": {
+        "slug": "nyc3",
+        "name": "nyc3",
+        "available": true
+      },
+      "networks": {
+        "v4": [],
+        "v6": []
+      },
+      "tags": [
+        "worker"
+      ],
+      "created_at": "2026-01-03T00:00:00Z",
+      "backup_ids": [],
+      "snapshot_ids": []
+    }
+  ],
+  "links": {}
+}

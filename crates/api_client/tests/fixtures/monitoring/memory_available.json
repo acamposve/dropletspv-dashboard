@@ -1,0 +1,23 @@
+{
+  "data": {
+    "result": [
+      {
+        "metric": {
+          "host_id": "7"
+        },
+        "values": [
+          [
+            100,
+            "300"
+          ],
+          [
+            200,
+            "300"
+          ]
+        ]
+      }
+    ],
+    "resultType": "matrix"
+  },
+  "status": "success"
+}

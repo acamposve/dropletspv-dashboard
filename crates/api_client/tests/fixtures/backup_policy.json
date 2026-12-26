@@ -1,0 +1,17 @@
+{
+  "policy": {
+    "droplet_id": 1,
+    "backup_enabled": true,
+    "backup_policy": {
+      "plan": "weekly",
+      "weekday": "SUN",
+      "hour": 20,
+      "window_length_hours": 4,
+      "retention_period_days": 28
+    },
+    "next_backup_window": {
+      "start": "2026-01-04T20:00:00Z",
+      "end": "2026-01-05T00:00:00Z"
+    }
+  }
+}

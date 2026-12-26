@@ -1,0 +1,15 @@
+{
+  "ssh_keys": [
+    {
+      "id": 10,
+      "name": "laptop",
+      "fingerprint": "SHA256:abcDEF0123+/="
+    },
+    {
+      "id": 11,
+      "name": "desktop",
+      "fingerprint": "SHA256:xyzUVW4567+/="
+    }
+  ],
+  "links": {}
+}

@@ -1,0 +1,29 @@
+{
+  "sizes": [
+    {
+      "slug": "s-1vcpu-1gb",
+      "vcpus": 1,
+      "memory": 1024,
+      "disk": 25,
+      "price_monthly": 6.0,
+      "regions": [
+        "nyc3",
+        "sfo3"
+      ],
+      "available": true
+    },
+    {
+      "slug": "s-2vcpu-2gb",
+      "vcpus": 2,
+      "memory": 2048,
+      "disk": 50,
+      "price_monthly": 12.0,
+      "regions": [
+        "nyc3",
+        "sfo3"
+      ],
+      "available": true
+    }
+  ],
+  "links": {}
+}
