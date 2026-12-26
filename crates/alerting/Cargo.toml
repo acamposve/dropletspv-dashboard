@@ -1,0 +1,12 @@
+[package]
+name = "dropletspv-alerting"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+dropletspv-domain.workspace = true
+time.workspace = true
