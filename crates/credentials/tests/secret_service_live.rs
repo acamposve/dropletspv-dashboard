@@ -34,7 +34,12 @@ fn is_environment_unavailable(error: &CredentialError) -> bool {
     )
 }
 
+/// Manual integration test for an unlocked Secret Service provider.
+///
+/// Run it explicitly with:
+/// `cargo test -p dropletspv-credentials --test secret_service_live -- --ignored`
 #[test]
+#[ignore = "requires an unlocked Secret Service provider (oo7-daemon/GNOME Keyring)"]
 fn real_secret_service_roundtrip_when_available() {
     let store = SecretServiceStore::with_config(unique_config());
 
