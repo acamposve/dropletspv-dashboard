@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/alerting",
+    "crates/api_client",
+    "crates/app",
+    "crates/credentials",
+    "crates/dashboard",
+    "crates/domain",
+    "crates/metrics",
+    "crates/observability",
+    "crates/storage",
+    "crates/ui",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+
+[workspace.dependencies]
+dropletspv-alerting = { path = "crates/alerting" }
+dropletspv-domain = { path = "crates/domain" }
+rust_decimal = { version = "1", features = ["serde"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+time = { version = "0.3", features = ["serde"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
