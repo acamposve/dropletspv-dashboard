@@ -111,13 +111,14 @@ La aplicación soporta monitoreo (`read`) y ciclo de vida (`write`: crear y elim
 
 ### 5.3 Protección de la rama `main`
 
-`main` debe estar protegida en GitHub con reglas que garanticen:
+`main` debe estar protegida en GitHub con reglas activas que garanticen:
 
 - prohibición de pushes directos;
 - entrada obligatoria mediante Pull Request;
 - PR listo para revisión y merge manual;
-- que solo `acamposve` pueda aprobar, hacer merge o usar el bypass de las reglas;
-- prohibición de force-push y de borrar `main`.
+- prohibición de force-push y de borrar `main`;
+- bypass habilitado únicamente para el rol `Repository admin` (hoy corresponde solo a `acamposve`) y limitado a operaciones de Pull Request; los pushes directos no están permitidos ni por esa vía;
+- **0 aprobaciones obligatorias** mientras `acamposve` sea el único mantenedor/revisor. Esta configuración es deliberada: GitHub no permite que el autor apruebe su propio PR y los PRs son abiertos por el agente con la sesión de `acamposve`. La revisión manual y el merge manual siguen siendo obligatorios y responsabilidad exclusiva de `acamposve`. Si se incorpora otro revisor, se exigirá al menos una aprobación.
 
 Estas reglas son obligatorias, no una convención opcional. Si la configuración del plan de GitHub impide aplicarlas, el propietario debe resolverlo (por ejemplo, activando un plan compatible o autorizando explícitamente un cambio de visibilidad del repositorio) antes de operar con cambios. El agente no debe compensar la falta de protección con pushes directos a `main`.
 
