@@ -8,5 +8,11 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-dropletspv-alerting.workspace = true
+dropletspv-api-client.workspace = true
+dropletspv-app.workspace = true
+dropletspv-credentials.workspace = true
 dropletspv-domain.workspace = true
+dropletspv-observability.workspace = true
+dropletspv-storage.workspace = true
+dropletspv-ui.workspace = true
+tokio.workspace = true
