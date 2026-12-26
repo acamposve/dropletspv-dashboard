@@ -19,8 +19,19 @@ edition = "2024"
 rust-version = "1.89"
 
 [workspace.dependencies]
+async-trait = "0.1"
 dropletspv-alerting = { path = "crates/alerting" }
 dropletspv-domain = { path = "crates/domain" }
+dropletspv-metrics = { path = "crates/metrics" }
+dropletspv-observability = { path = "crates/observability" }
+dropletspv-storage = { path = "crates/storage" }
+fastrand = "2"
+httpdate = "1.0"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = [
+    "json",
+    "rustls-tls-native-roots",
+] }
 rusqlite = { version = "0.44", default-features = false, features = ["cache"] }
 rust_decimal = { version = "1", features = ["serde"] }
 secret-service = { version = "6.0", features = ["crypto-rust"] }
@@ -29,7 +40,11 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 tempfile = "3"
 thiserror = "2.0"
-time = { version = "0.3", features = ["serde"] }
+time = { version = "0.3", features = ["serde", "parsing", "formatting"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
+wiremock = "0.6"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

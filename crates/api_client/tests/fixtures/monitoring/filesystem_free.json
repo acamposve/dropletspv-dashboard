@@ -1,0 +1,21 @@
+{
+  "data": {
+    "result": [
+      {
+        "metric": {
+          "host_id": "7",
+          "mountpoint": "/",
+          "fstype": "ext4"
+        },
+        "values": [
+          [
+            100,
+            "25"
+          ]
+        ]
+      }
+    ],
+    "resultType": "matrix"
+  },
+  "status": "success"
+}

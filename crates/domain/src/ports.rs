@@ -1,12 +1,19 @@
+use async_trait::async_trait;
 use time::OffsetDateTime;
 
+use crate::api::{
+    Action, Backup, BackupPolicy, CreateDropletOutcome, CreationReconciliation,
+    DeletionReconciliation, Image, MetricsFetch, Region, Size, Snapshot, SshKey,
+};
 use crate::audit::AuditEntry;
 use crate::catalog::{CachedCatalog, CatalogKind};
+use crate::commands::{CreateDropletRequest, DeleteDropletConfirmation};
 use crate::droplet::{CachedDropletList, DropletId, DropletSummary};
-use crate::errors::{CredentialError, StorageError};
+use crate::errors::{ApiError, CredentialError, StorageError};
 use crate::metrics::DropletMetricsSnapshot;
 use crate::security::DigitalOceanToken;
 use crate::settings::AppConfig;
+use crate::validation::DropletName;
 
 /// Port for reading the current UTC instant.
 ///
@@ -100,4 +107,99 @@ pub trait SecretStore: Send + Sync {
 
     /// Removes the token. Deleting an already absent token succeeds.
     fn delete_token(&self) -> Result<(), CredentialError>;
+}
+
+/// System implementation of the injectable clock.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SystemClock;
+
+impl Clock for SystemClock {
+    fn now(&self) -> OffsetDateTime {
+        OffsetDateTime::now_utc()
+    }
+}
+
+/// Async port for DigitalOcean Droplet, catalog, backup and action operations.
+///
+/// The adapter validates the DigitalOcean boundary, normalizes errors and never
+/// exposes a token or an `Authorization` header through this port.
+#[async_trait]
+pub trait DigitalOceanApi: Send + Sync {
+    /// Lists all standard and GPU Droplets, deduplicated by ID.
+    async fn list_droplets(&self) -> Result<Vec<DropletSummary>, ApiError>;
+
+    /// Retrieves one Droplet by ID.
+    async fn get_droplet(&self, droplet_id: DropletId) -> Result<DropletSummary, ApiError>;
+
+    /// Lists Droplets whose name matches exactly (case-insensitive in the API).
+    async fn find_droplets_by_name(
+        &self,
+        name: &DropletName,
+    ) -> Result<Vec<DropletSummary>, ApiError>;
+
+    /// Lists available sizes with their monthly prices.
+    async fn list_sizes(&self) -> Result<Vec<Size>, ApiError>;
+
+    /// Lists regions.
+    async fn list_regions(&self) -> Result<Vec<Region>, ApiError>;
+
+    /// Lists distribution images suitable for creation.
+    async fn list_images(&self) -> Result<Vec<Image>, ApiError>;
+
+    /// Lists SSH keys registered in the account.
+    async fn list_ssh_keys(&self) -> Result<Vec<SshKey>, ApiError>;
+
+    /// Lists backups belonging to a Droplet.
+    async fn list_backups(&self, droplet_id: DropletId) -> Result<Vec<Backup>, ApiError>;
+
+    /// Lists snapshots belonging to a Droplet.
+    async fn list_snapshots(&self, droplet_id: DropletId) -> Result<Vec<Snapshot>, ApiError>;
+
+    /// Retrieves the backup policy for a Droplet.
+    async fn get_backup_policy(&self, droplet_id: DropletId) -> Result<BackupPolicy, ApiError>;
+
+    /// Creates a Droplet after validating the request. Never retries automatically.
+    async fn create_droplet(
+        &self,
+        request: &CreateDropletRequest,
+    ) -> Result<CreateDropletOutcome, ApiError>;
+
+    /// Validates the deletion confirmation and deletes its preview ID.
+    ///
+    /// The application use case still re-reads and reconciles the target before
+    /// invoking this transport operation. The confirmation preserves the exact
+    /// typed name and irreversible-action acknowledgement checks.
+    async fn delete_droplet(
+        &self,
+        confirmation: &DeleteDropletConfirmation,
+    ) -> Result<(), ApiError>;
+
+    /// Retrieves the state of an action.
+    async fn get_action(&self, action_id: u64) -> Result<Action, ApiError>;
+
+    /// Resolves an ambiguous creation by name and request start time.
+    async fn reconcile_creation(
+        &self,
+        name: &DropletName,
+        requested_at: OffsetDateTime,
+    ) -> Result<CreationReconciliation, ApiError>;
+
+    /// Resolves an ambiguous deletion by reading the Droplet.
+    async fn reconcile_deletion(
+        &self,
+        droplet_id: DropletId,
+    ) -> Result<DeletionReconciliation, ApiError>;
+}
+
+/// Async port for metrics retrieval with cache degradation.
+///
+/// The returned snapshot is always present: `Fresh` after a successful read,
+/// `Stale` from the cache after a failed read, or `Unavailable` when no
+/// telemetry or cache exists. API and storage failures are returned alongside
+/// the snapshot so callers do not hide authentication problems behind cached
+/// data.
+#[async_trait]
+pub trait MetricsProvider: Send + Sync {
+    /// Fetches metrics for a Droplet, persists fresh telemetry and degrades safely.
+    async fn fetch_metrics(&self, droplet_id: DropletId) -> MetricsFetch;
 }

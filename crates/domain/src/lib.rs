@@ -5,6 +5,7 @@
 //! can share a single vocabulary.
 
 pub mod alerting;
+pub mod api;
 pub mod audit;
 pub mod catalog;
 pub mod commands;
@@ -18,6 +19,11 @@ pub mod settings;
 pub mod validation;
 
 pub use alerting::{AlertConfig, AlertLevel, AlertMetric, AlertRule, AlertState};
+pub use api::{
+    Action, ActionStatus, Backup, BackupPolicy, BackupWindow, CreateDropletOutcome,
+    CreationReconciliation, DeletionReconciliation, Image, MetricsFetch, Region, Size, Snapshot,
+    SshKey,
+};
 pub use audit::{AuditAction, AuditEntry, AuditOutcome};
 pub use catalog::{CachedCatalog, CatalogKind};
 pub use commands::{
@@ -25,9 +31,9 @@ pub use commands::{
 };
 pub use cost::{total_monthly_cost_usd, validate_monthly_cost_usd};
 pub use droplet::{BackupStatus, CachedDropletList, DropletId, DropletStatus, DropletSummary};
-pub use errors::{CredentialError, DomainError, StorageError};
+pub use errors::{ApiError, ApiErrorKind, CredentialError, DomainError, StorageError};
 pub use metrics::{DropletMetricsSnapshot, LoadAverage, Staleness};
-pub use ports::{Clock, SecretStore, Storage};
+pub use ports::{Clock, DigitalOceanApi, MetricsProvider, SecretStore, Storage, SystemClock};
 pub use security::DigitalOceanToken;
 pub use settings::AppConfig;
 pub use validation::{
