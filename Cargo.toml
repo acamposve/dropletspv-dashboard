@@ -21,10 +21,17 @@ rust-version = "1.89"
 [workspace.dependencies]
 async-trait = "0.1"
 dropletspv-alerting = { path = "crates/alerting" }
+dropletspv-api-client = { path = "crates/api_client" }
+dropletspv-app = { path = "crates/app" }
+dropletspv-credentials = { path = "crates/credentials" }
 dropletspv-domain = { path = "crates/domain" }
 dropletspv-metrics = { path = "crates/metrics" }
 dropletspv-observability = { path = "crates/observability" }
 dropletspv-storage = { path = "crates/storage" }
+dropletspv-ui = { path = "crates/ui" }
+glib = "0.21"
+gtk4 = { version = "0.10.3", default-features = false, features = ["v4_12"] }
+libadwaita = { version = "0.8.1", default-features = false, features = ["gtk_v4_6", "v1_4"] }
 fastrand = "2"
 httpdate = "1.0"
 regex = "1"

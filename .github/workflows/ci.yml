@@ -26,6 +26,13 @@ jobs:
         with:
           persist-credentials: false
 
+      # GTK4/libadwaita are system libraries; SQLite, TLS and Secret Service
+      # remain bundled/pure Rust and need no additional system packages.
+      - name: Install GTK4 and libadwaita development packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev libadwaita-1-dev pkg-config
+
       - name: Install Rust stable with rustfmt and Clippy
         uses: dtolnay/rust-toolchain@stable
         with:
