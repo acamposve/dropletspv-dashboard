@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=DropletSPV Dashboard
+Comment=Monitoreo y gestión de Droplets de DigitalOcean
+Exec=dropletspv-dashboard
+TryExec=dropletspv-dashboard
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;
+Keywords=DigitalOcean;Droplet;Droplets;Monitoreo;
+StartupNotify=true
+StartupWMClass=com.acamposve.DropletSpvDashboard
