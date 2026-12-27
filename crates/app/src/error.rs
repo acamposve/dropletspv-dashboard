@@ -133,7 +133,13 @@ impl UserFacingError {
 
     /// Maps a domain validation or configuration error.
     pub fn from_domain(error: &DomainError) -> Self {
-        Self::new(ErrorCategory::Configuration, error.to_string())
+        let category = match error {
+            DomainError::InvalidAppConfig { .. } | DomainError::InvalidAlertRule { .. } => {
+                ErrorCategory::Configuration
+            }
+            _ => ErrorCategory::Validation,
+        };
+        Self::new(category, error.to_string())
     }
 
     /// Maps a session construction or credential error.

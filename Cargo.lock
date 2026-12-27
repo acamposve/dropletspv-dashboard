@@ -367,6 +367,8 @@ dependencies = [
  "dropletspv-alerting",
  "dropletspv-domain",
  "rust_decimal",
+ "serde",
+ "serde_json",
  "thiserror",
  "time",
  "tokio",
@@ -448,6 +450,7 @@ dependencies = [
  "glib",
  "gtk4",
  "libadwaita",
+ "rust_decimal",
  "time",
  "tokio",
 ]

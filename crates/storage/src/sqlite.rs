@@ -569,6 +569,8 @@ fn decode_audit_outcome(value: String) -> rusqlite::Result<AuditOutcome> {
     match value.as_str() {
         "succeeded" => Ok(AuditOutcome::Succeeded),
         "failed" => Ok(AuditOutcome::Failed),
+        "rejected" => Ok(AuditOutcome::Rejected),
+        "cancelled" => Ok(AuditOutcome::Cancelled),
         _ => Err(invalid_column_data("unknown audit outcome")),
     }
 }

@@ -82,7 +82,7 @@ fn fresh_database_applies_migrations_and_reopening_is_idempotent() {
         .map(Result::unwrap)
         .collect::<Vec<_>>();
 
-    assert_eq!(versions, vec![1, 2]);
+    assert_eq!(versions, vec![1, 2, 3]);
 }
 
 #[test]
@@ -294,6 +294,32 @@ fn audit_roundtrips_newest_first_and_rejects_secrets() {
         Err(StorageError::InvalidData { .. })
     ));
     assert_eq!(storage.load_audit(10).unwrap().len(), 2);
+}
+
+#[test]
+fn audit_roundtrips_rejection_and_cancellation_outcomes() {
+    let mut storage = SqliteStorage::open_in_memory().unwrap();
+    let rejected = AuditEntry {
+        occurred_at: at(1),
+        action: AuditAction::CreateDroplet,
+        droplet_id: None,
+        droplet_name: Some("web-01".to_owned()),
+        outcome: AuditOutcome::Rejected,
+        detail: Some("validation rejected".to_owned()),
+    };
+    let cancelled = AuditEntry {
+        occurred_at: at(2),
+        action: AuditAction::DeleteDroplet,
+        droplet_id: Some(DropletId(1)),
+        droplet_name: Some("web-01".to_owned()),
+        outcome: AuditOutcome::Cancelled,
+        detail: Some("cancelled by user".to_owned()),
+    };
+
+    storage.append_audit(&rejected).unwrap();
+    storage.append_audit(&cancelled).unwrap();
+
+    assert_eq!(storage.load_audit(10).unwrap(), vec![cancelled, rejected]);
 }
 
 #[test]
