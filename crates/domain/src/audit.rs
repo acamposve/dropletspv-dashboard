@@ -28,6 +28,8 @@ impl AuditAction {
 pub enum AuditOutcome {
     Succeeded,
     Failed,
+    Rejected,
+    Cancelled,
 }
 
 impl AuditOutcome {
@@ -36,6 +38,8 @@ impl AuditOutcome {
         match self {
             Self::Succeeded => "succeeded",
             Self::Failed => "failed",
+            Self::Rejected => "rejected",
+            Self::Cancelled => "cancelled",
         }
     }
 }
@@ -205,5 +209,7 @@ mod tests {
         assert_eq!(AuditAction::DeleteDroplet.as_str(), "delete_droplet");
         assert_eq!(AuditOutcome::Succeeded.as_str(), "succeeded");
         assert_eq!(AuditOutcome::Failed.as_str(), "failed");
+        assert_eq!(AuditOutcome::Rejected.as_str(), "rejected");
+        assert_eq!(AuditOutcome::Cancelled.as_str(), "cancelled");
     }
 }

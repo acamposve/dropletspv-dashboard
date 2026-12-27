@@ -1,5 +1,6 @@
 use dropletspv_domain::{
-    AlertLevel, AlertMetric, BackupStatus, DropletStatus, LoadAverage, Staleness,
+    ActionStatus, AlertLevel, AlertMetric, BackupStatus, DropletStatus, ImageRef, LoadAverage,
+    SshKeyRef, Staleness,
 };
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
@@ -101,6 +102,32 @@ pub const fn alert_css(level: AlertLevel) -> &'static str {
     }
 }
 
+/// Human label for a tracked DigitalOcean action.
+pub fn action_status(status: &ActionStatus) -> &'static str {
+    match status {
+        ActionStatus::InProgress => "en progreso",
+        ActionStatus::Completed => "completada",
+        ActionStatus::Errored => "con error",
+        ActionStatus::Unknown(_) => "desconocida",
+    }
+}
+
+/// Human label for an image reference.
+pub fn image_ref(reference: &ImageRef) -> String {
+    match reference {
+        ImageRef::Id(id) => format!("id {id}"),
+        ImageRef::Slug(slug) => slug.clone(),
+    }
+}
+
+/// Human label for an SSH key reference.
+pub fn ssh_key_ref(reference: &SshKeyRef) -> String {
+    match reference {
+        SshKeyRef::Id(id) => format!("id {id}"),
+        SshKeyRef::Fingerprint(fingerprint) => fingerprint.clone(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -149,5 +176,8 @@ mod tests {
         assert_eq!(metric_name(AlertMetric::Disk), "Disco");
         assert_eq!(alert_css(AlertLevel::Critical), "error");
         assert_eq!(droplet_status(&DropletStatus::Active), "Activo");
+        assert_eq!(action_status(&ActionStatus::Completed), "completada");
+        assert_eq!(image_ref(&ImageRef::from_slug("ubuntu").unwrap()), "ubuntu");
+        assert_eq!(ssh_key_ref(&SshKeyRef::from_id(7).unwrap()), "id 7");
     }
 }

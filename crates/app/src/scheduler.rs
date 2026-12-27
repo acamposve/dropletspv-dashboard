@@ -1,19 +1,26 @@
 use std::fmt;
 
-use dropletspv_domain::{AppConfig, Storage};
+use dropletspv_domain::{AppConfig, DropletDeletionPreview, DropletId, Storage};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use tokio::time::{Instant, sleep_until};
 
 use crate::service::AppService;
 use crate::timing::SchedulerTiming;
-use crate::view_model::DashboardViewModel;
+use crate::view_model::{CreateDropletDraft, DashboardViewModel, DeleteDropletInput};
 
 /// Commands accepted by the app worker from the UI.
 pub enum AppCommand {
     Refresh,
+    RefreshCatalogs,
     SaveToken(String),
     ClearToken,
     UpdateSettings(Box<AppConfig>),
+    PrepareCreate(Box<CreateDropletDraft>),
+    ExecuteCreate,
+    CancelCreate(String),
+    PrepareDelete(DropletId),
+    ExecuteDelete(Box<DeleteDropletInput>),
+    CancelDelete(Option<Box<DropletDeletionPreview>>),
     Shutdown,
 }
 
@@ -21,9 +28,16 @@ impl fmt::Debug for AppCommand {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Refresh => f.write_str("Refresh"),
+            Self::RefreshCatalogs => f.write_str("RefreshCatalogs"),
             Self::SaveToken(_) => f.write_str("SaveToken([REDACTED])"),
             Self::ClearToken => f.write_str("ClearToken"),
             Self::UpdateSettings(_) => f.write_str("UpdateSettings"),
+            Self::PrepareCreate(_) => f.write_str("PrepareCreate([REDACTED])"),
+            Self::ExecuteCreate => f.write_str("ExecuteCreate"),
+            Self::CancelCreate(_) => f.write_str("CancelCreate"),
+            Self::PrepareDelete(_) => f.write_str("PrepareDelete"),
+            Self::ExecuteDelete(_) => f.write_str("ExecuteDelete"),
+            Self::CancelDelete(_) => f.write_str("CancelDelete"),
             Self::Shutdown => f.write_str("Shutdown"),
         }
     }
@@ -41,6 +55,7 @@ pub struct AppScheduler<S: Storage + 'static> {
     timing: SchedulerTiming,
     next_poll: Instant,
     next_backup: Instant,
+    next_catalogs: Instant,
     failures: u32,
 }
 
@@ -60,6 +75,7 @@ impl<S: Storage + 'static> AppScheduler<S> {
             timing,
             next_poll: now,
             next_backup: now,
+            next_catalogs: now,
             failures: 0,
         }
     }
@@ -81,10 +97,16 @@ impl<S: Storage + 'static> AppScheduler<S> {
             self.next_poll = now + self.timing.poll_interval;
             self.next_backup = now + self.timing.backup_interval;
         }
+        self.next_catalogs = if self.service.catalogs_stale() {
+            now
+        } else {
+            now + self.timing.catalog_interval
+        };
 
         loop {
             let poll = sleep_until(self.next_poll);
             let backup = sleep_until(self.next_backup);
+            let catalogs = sleep_until(self.next_catalogs);
 
             tokio::select! {
                 command = self.commands.recv() => {
@@ -111,6 +133,13 @@ impl<S: Storage + 'static> AppScheduler<S> {
                         break;
                     }
                 }
+                _ = catalogs => {
+                    let view = self.service.ensure_catalogs_fresh().await;
+                    self.next_catalogs = Instant::now() + self.timing.catalog_interval;
+                    if !self.send(view) {
+                        break;
+                    }
+                }
             }
         }
     }
@@ -120,6 +149,10 @@ impl<S: Storage + 'static> AppScheduler<S> {
             AppCommand::Shutdown => false,
             AppCommand::Refresh => {
                 let view = self.refresh_all().await;
+                self.send(view)
+            }
+            AppCommand::RefreshCatalogs => {
+                let view = self.service.ensure_catalogs_fresh().await;
                 self.send(view)
             }
             AppCommand::SaveToken(token) => {
@@ -139,6 +172,33 @@ impl<S: Storage + 'static> AppScheduler<S> {
                 let view = self.service.update_settings(*config).await;
                 self.timing = SchedulerTiming::from_poll_interval(self.service.poll_interval());
                 self.next_poll = Instant::now() + self.timing.poll_interval;
+                self.send(view)
+            }
+            AppCommand::PrepareCreate(draft) => {
+                let view = self.service.prepare_create(*draft).await;
+                self.send(view)
+            }
+            AppCommand::ExecuteCreate => {
+                let view = self.service.execute_create().await;
+                self.send(view)
+            }
+            AppCommand::CancelCreate(name) => {
+                let view = self.service.cancel_create(name).await;
+                self.send(view)
+            }
+            AppCommand::PrepareDelete(droplet_id) => {
+                let view = self.service.prepare_delete(droplet_id).await;
+                self.send(view)
+            }
+            AppCommand::ExecuteDelete(input) => {
+                let view = self.service.execute_delete(*input).await;
+                self.send(view)
+            }
+            AppCommand::CancelDelete(preview) => {
+                let view = self
+                    .service
+                    .cancel_delete(preview.map(|preview| *preview))
+                    .await;
                 self.send(view)
             }
         }

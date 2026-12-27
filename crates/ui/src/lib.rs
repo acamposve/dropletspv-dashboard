@@ -5,6 +5,7 @@
 //! or `reqwest`.
 
 mod format;
+mod lifecycle;
 
 use std::cell::RefCell;
 use std::process::ExitCode;
@@ -61,12 +62,16 @@ struct UiState {
     error_banner: adw::Banner,
     total_label: gtk4::Label,
     last_update_label: gtk4::Label,
+    actions_label: gtk4::Label,
+    create_button: gtk4::Button,
     list_box: gtk4::ListBox,
     detail_box: gtk4::Box,
     command_tx: UnboundedSender<AppCommand>,
     latest: Option<DashboardViewModel>,
     selected_id: Option<DropletId>,
     preferences: Option<PreferencesUi>,
+    create_ui: Option<lifecycle::CreateForm>,
+    delete_ui: Option<lifecycle::DeleteForm>,
 }
 
 struct PreferencesUi {
@@ -105,8 +110,12 @@ fn build_ui(
     refresh_button.set_tooltip_text(Some("Actualizar ahora"));
     let preferences_button = gtk4::Button::from_icon_name("emblem-system-symbolic");
     preferences_button.set_tooltip_text(Some("Preferencias"));
+    let create_button = gtk4::Button::from_icon_name("list-add-symbolic");
+    create_button.set_tooltip_text(Some("Crear Droplet"));
+    create_button.set_sensitive(false);
     header.pack_end(&preferences_button);
     header.pack_end(&refresh_button);
+    header.pack_end(&create_button);
 
     let stale_banner = adw::Banner::new("Datos desactualizados. Se está reintentando.");
     stale_banner.set_revealed(false);
@@ -122,6 +131,14 @@ fn build_ui(
     let last_update_label = gtk4::Label::new(Some("Última actualización: —"));
     last_update_label.set_xalign(1.0);
     last_update_label.add_css_class("dim-label");
+    let actions_label = gtk4::Label::new(None);
+    actions_label.set_xalign(0.0);
+    actions_label.add_css_class("dim-label");
+    actions_label.set_margin_top(2);
+    actions_label.set_margin_bottom(2);
+    actions_label.set_margin_start(18);
+    actions_label.set_margin_end(18);
+    actions_label.set_visible(false);
 
     let summary = gtk4::Box::new(Orientation::Horizontal, 18);
     summary.set_margin_top(8);
@@ -164,6 +181,7 @@ fn build_ui(
     content.append(&unavailable_banner);
     content.append(&error_banner);
     content.append(&summary);
+    content.append(&actions_label);
     content.append(&stack);
 
     let toolbar_view = adw::ToolbarView::new();
@@ -179,12 +197,16 @@ fn build_ui(
         error_banner,
         total_label,
         last_update_label,
+        actions_label,
+        create_button: create_button.clone(),
         list_box,
         detail_box,
         command_tx,
         latest: None,
         selected_id: None,
         preferences: None,
+        create_ui: None,
+        delete_ui: None,
     }));
 
     let refresh_ui = Rc::clone(&ui);
@@ -197,6 +219,11 @@ fn build_ui(
     let preferences_ui = Rc::clone(&ui);
     preferences_button.connect_clicked(move |_| {
         open_preferences(&preferences_ui);
+    });
+
+    let create_ui = Rc::clone(&ui);
+    create_button.connect_clicked(move |_| {
+        lifecycle::open_create(&create_ui);
     });
 
     let onboarding_ui = Rc::clone(&ui);
@@ -353,6 +380,26 @@ fn apply_view(ui: &Rc<RefCell<UiState>>, model: DashboardViewModel) {
             "Última actualización: {}",
             format::format_time(model.last_success_at)
         ));
+        state.create_button.set_sensitive(model.writes_enabled);
+        if model.actions.is_empty() {
+            state.actions_label.set_label("");
+            state.actions_label.set_visible(false);
+        } else {
+            let actions = model
+                .actions
+                .iter()
+                .map(|action| {
+                    format!(
+                        "Acción {}: {}",
+                        action.id,
+                        format::action_status(&action.status)
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(" · ");
+            state.actions_label.set_label(&actions);
+            state.actions_label.set_visible(true);
+        }
 
         if model.token_configured {
             state.stack.set_visible_child_name("dashboard");
@@ -366,6 +413,7 @@ fn apply_view(ui: &Rc<RefCell<UiState>>, model: DashboardViewModel) {
     rebuild_list(ui);
     update_detail(ui);
     update_preferences(ui);
+    lifecycle::update(ui);
 }
 
 fn rebuild_list(ui: &Rc<RefCell<UiState>>) {
@@ -555,6 +603,29 @@ fn update_detail(ui: &Rc<RefCell<UiState>>) {
         detail_box.append(&section_label("Tags"));
         detail_box.append(&body_label(&view.summary.tags.join(", ")));
     }
+
+    let writes_enabled = ui
+        .borrow()
+        .latest
+        .as_ref()
+        .map(|model| model.writes_enabled)
+        .unwrap_or(false);
+    let delete_button = gtk4::Button::with_label("Eliminar Droplet");
+    delete_button.add_css_class("destructive-action");
+    delete_button.set_halign(Align::Start);
+    delete_button.set_margin_top(12);
+    delete_button.set_sensitive(writes_enabled);
+    if !writes_enabled {
+        delete_button.set_tooltip_text(Some(
+            "Las escrituras están deshabilitadas para esta sesión.",
+        ));
+    }
+    let delete_ui = Rc::clone(ui);
+    let delete_view = view.clone();
+    delete_button.connect_clicked(move |_| {
+        lifecycle::open_delete(&delete_ui, delete_view.clone());
+    });
+    detail_box.append(&delete_button);
 }
 
 fn update_preferences(ui: &Rc<RefCell<UiState>>) {

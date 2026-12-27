@@ -111,6 +111,8 @@ pub struct FakeStorage {
     pub config: Option<AppConfig>,
     pub cache: Option<CachedDropletList>,
     pub metrics: HashMap<DropletId, Vec<DropletMetricsSnapshot>>,
+    pub audit: Vec<AuditEntry>,
+    pub catalogs: HashMap<CatalogKind, CachedCatalog>,
 }
 
 impl Storage for FakeStorage {
@@ -197,22 +199,34 @@ impl Storage for FakeStorage {
         Ok(())
     }
 
-    fn append_audit(&mut self, _entry: &AuditEntry) -> Result<(), StorageError> {
+    fn append_audit(&mut self, entry: &AuditEntry) -> Result<(), StorageError> {
+        entry
+            .validate()
+            .map_err(|error| StorageError::InvalidData {
+                message: error.to_string(),
+            })?;
+        self.audit.push(entry.clone());
         Ok(())
     }
 
-    fn load_audit(&self, _limit: usize) -> Result<Vec<AuditEntry>, StorageError> {
-        Ok(Vec::new())
+    fn load_audit(&self, limit: usize) -> Result<Vec<AuditEntry>, StorageError> {
+        let mut entries = self
+            .audit
+            .iter()
+            .rev()
+            .take(limit)
+            .cloned()
+            .collect::<Vec<_>>();
+        entries.truncate(limit);
+        Ok(entries)
     }
 
-    fn load_catalog_cache(
-        &self,
-        _kind: CatalogKind,
-    ) -> Result<Option<CachedCatalog>, StorageError> {
-        Ok(None)
+    fn load_catalog_cache(&self, kind: CatalogKind) -> Result<Option<CachedCatalog>, StorageError> {
+        Ok(self.catalogs.get(&kind).cloned())
     }
 
-    fn save_catalog_cache(&mut self, _catalog: &CachedCatalog) -> Result<(), StorageError> {
+    fn save_catalog_cache(&mut self, catalog: &CachedCatalog) -> Result<(), StorageError> {
+        self.catalogs.insert(catalog.kind, catalog.clone());
         Ok(())
     }
 }
@@ -227,6 +241,16 @@ pub struct FakeApi {
     pub active_list_calls: AtomicUsize,
     pub max_concurrent_list_calls: AtomicUsize,
     pub policy_calls: AtomicUsize,
+    pub sizes: Mutex<Result<Vec<Size>, ApiError>>,
+    pub regions: Mutex<Result<Vec<Region>, ApiError>>,
+    pub images: Mutex<Result<Vec<Image>, ApiError>>,
+    pub ssh_keys: Mutex<Result<Vec<SshKey>, ApiError>>,
+    pub create_result: Mutex<Option<Result<CreateDropletOutcome, ApiError>>>,
+    pub delete_result: Mutex<Option<Result<(), ApiError>>>,
+    pub get_droplet_result: Mutex<Option<Result<DropletSummary, ApiError>>>,
+    pub reconcile_creation_result: Mutex<Option<Result<CreationReconciliation, ApiError>>>,
+    pub reconcile_deletion_result: Mutex<Option<Result<DeletionReconciliation, ApiError>>>,
+    pub actions: Mutex<HashMap<u64, Action>>,
 }
 
 impl Default for FakeApi {
@@ -241,6 +265,16 @@ impl Default for FakeApi {
             active_list_calls: AtomicUsize::new(0),
             max_concurrent_list_calls: AtomicUsize::new(0),
             policy_calls: AtomicUsize::new(0),
+            sizes: Mutex::new(Ok(Vec::new())),
+            regions: Mutex::new(Ok(Vec::new())),
+            images: Mutex::new(Ok(Vec::new())),
+            ssh_keys: Mutex::new(Ok(Vec::new())),
+            create_result: Mutex::new(None),
+            delete_result: Mutex::new(None),
+            get_droplet_result: Mutex::new(None),
+            reconcile_creation_result: Mutex::new(None),
+            reconcile_deletion_result: Mutex::new(None),
+            actions: Mutex::new(HashMap::new()),
         }
     }
 }
@@ -260,6 +294,39 @@ impl FakeApi {
 
     pub fn set_policy(&self, droplet_id: DropletId, policy: BackupPolicy) {
         self.policies.lock().unwrap().insert(droplet_id, policy);
+    }
+
+    pub fn set_catalogs(
+        &self,
+        sizes: Vec<Size>,
+        regions: Vec<Region>,
+        images: Vec<Image>,
+        ssh_keys: Vec<SshKey>,
+    ) {
+        *self.sizes.lock().unwrap() = Ok(sizes);
+        *self.regions.lock().unwrap() = Ok(regions);
+        *self.images.lock().unwrap() = Ok(images);
+        *self.ssh_keys.lock().unwrap() = Ok(ssh_keys);
+    }
+
+    pub fn set_create_result(&self, result: Result<CreateDropletOutcome, ApiError>) {
+        *self.create_result.lock().unwrap() = Some(result);
+    }
+
+    pub fn set_delete_result(&self, result: Result<(), ApiError>) {
+        *self.delete_result.lock().unwrap() = Some(result);
+    }
+
+    pub fn set_get_droplet_result(&self, result: Result<DropletSummary, ApiError>) {
+        *self.get_droplet_result.lock().unwrap() = Some(result);
+    }
+
+    pub fn set_reconcile_creation_result(&self, result: Result<CreationReconciliation, ApiError>) {
+        *self.reconcile_creation_result.lock().unwrap() = Some(result);
+    }
+
+    pub fn set_reconcile_deletion_result(&self, result: Result<DeletionReconciliation, ApiError>) {
+        *self.reconcile_deletion_result.lock().unwrap() = Some(result);
     }
 }
 
@@ -281,8 +348,17 @@ impl DigitalOceanApi for FakeApi {
         result
     }
 
-    async fn get_droplet(&self, _droplet_id: DropletId) -> Result<DropletSummary, ApiError> {
-        Err(api_error(ApiErrorKind::Network, "get_droplet"))
+    async fn get_droplet(&self, droplet_id: DropletId) -> Result<DropletSummary, ApiError> {
+        if let Some(result) = self.get_droplet_result.lock().unwrap().clone() {
+            return result;
+        }
+        match self.droplets.lock().unwrap().clone() {
+            Ok(droplets) => droplets
+                .into_iter()
+                .find(|droplet| droplet.id == droplet_id)
+                .ok_or_else(|| api_error(ApiErrorKind::NotFound, "get_droplet")),
+            Err(error) => Err(error),
+        }
     }
 
     async fn find_droplets_by_name(
@@ -293,19 +369,19 @@ impl DigitalOceanApi for FakeApi {
     }
 
     async fn list_sizes(&self) -> Result<Vec<Size>, ApiError> {
-        Err(api_error(ApiErrorKind::Network, "list_sizes"))
+        self.sizes.lock().unwrap().clone()
     }
 
     async fn list_regions(&self) -> Result<Vec<Region>, ApiError> {
-        Err(api_error(ApiErrorKind::Network, "list_regions"))
+        self.regions.lock().unwrap().clone()
     }
 
     async fn list_images(&self) -> Result<Vec<Image>, ApiError> {
-        Err(api_error(ApiErrorKind::Network, "list_images"))
+        self.images.lock().unwrap().clone()
     }
 
     async fn list_ssh_keys(&self) -> Result<Vec<SshKey>, ApiError> {
-        Err(api_error(ApiErrorKind::Network, "list_ssh_keys"))
+        self.ssh_keys.lock().unwrap().clone()
     }
 
     async fn list_backups(&self, droplet_id: DropletId) -> Result<Vec<Backup>, ApiError> {
@@ -343,18 +419,31 @@ impl DigitalOceanApi for FakeApi {
         &self,
         _request: &CreateDropletRequest,
     ) -> Result<CreateDropletOutcome, ApiError> {
-        Err(api_error(ApiErrorKind::Network, "create_droplet"))
+        self.create_result
+            .lock()
+            .unwrap()
+            .clone()
+            .unwrap_or_else(|| Err(api_error(ApiErrorKind::Network, "create_droplet")))
     }
 
     async fn delete_droplet(
         &self,
         _confirmation: &DeleteDropletConfirmation,
     ) -> Result<(), ApiError> {
-        Err(api_error(ApiErrorKind::Network, "delete_droplet"))
+        self.delete_result
+            .lock()
+            .unwrap()
+            .clone()
+            .unwrap_or_else(|| Err(api_error(ApiErrorKind::Network, "delete_droplet")))
     }
 
-    async fn get_action(&self, _action_id: u64) -> Result<Action, ApiError> {
-        Err(api_error(ApiErrorKind::Network, "get_action"))
+    async fn get_action(&self, action_id: u64) -> Result<Action, ApiError> {
+        self.actions
+            .lock()
+            .unwrap()
+            .get(&action_id)
+            .cloned()
+            .ok_or_else(|| api_error(ApiErrorKind::NotFound, "get_action"))
     }
 
     async fn reconcile_creation(
@@ -362,14 +451,22 @@ impl DigitalOceanApi for FakeApi {
         _name: &DropletName,
         _requested_at: OffsetDateTime,
     ) -> Result<CreationReconciliation, ApiError> {
-        Err(api_error(ApiErrorKind::Network, "reconcile_creation"))
+        self.reconcile_creation_result
+            .lock()
+            .unwrap()
+            .clone()
+            .unwrap_or_else(|| Err(api_error(ApiErrorKind::Network, "reconcile_creation")))
     }
 
     async fn reconcile_deletion(
         &self,
         _droplet_id: DropletId,
     ) -> Result<DeletionReconciliation, ApiError> {
-        Err(api_error(ApiErrorKind::Network, "reconcile_deletion"))
+        self.reconcile_deletion_result
+            .lock()
+            .unwrap()
+            .clone()
+            .unwrap_or_else(|| Err(api_error(ApiErrorKind::Network, "reconcile_deletion")))
     }
 }
 
